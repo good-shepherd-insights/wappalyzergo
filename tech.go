@@ -105,11 +105,10 @@ func (s *Wappalyze) loadFingerprintsFromFile(filePath string, loadEmbedded, supe
 		s.original = &embedded
 
 		for app, fingerprint := range fingerprintsStruct.Apps {
-			if _, ok := s.original.Apps[app]; ok && supersede {
-				s.original.Apps[app] = fingerprint
-			} else {
-				s.original.Apps[app] = fingerprint
+			if _, ok := s.original.Apps[app]; ok && !supersede {
+				continue
 			}
+			s.original.Apps[app] = fingerprint
 		}
 
 	} else {
@@ -148,7 +147,7 @@ func (s *Wappalyze) addPassiveFingerprints(uniqueFingerprints UniqueFingerprints
 		uniqueFingerprints.SetIfNotExists(app.application, app.version, app.confidence)
 	}
 
-	cookies := s.findSetCookie(normalizedHeaders)
+	cookies := s.findSetCookie(headers)
 	// Run cookie based fingerprinting if we have a set-cookie header
 	if len(cookies) > 0 {
 		for _, app := range s.checkCookies(cookies) {
@@ -237,7 +236,7 @@ func (s *Wappalyze) FingerprintWithTitle(headers map[string][]string, body []byt
 		uniqueFingerprints.SetIfNotExists(app.application, app.version, app.confidence)
 	}
 
-	cookies := s.findSetCookie(normalizedHeaders)
+	cookies := s.findSetCookie(headers)
 	// Run cookie based fingerprinting if we have a set-cookie header
 	if len(cookies) > 0 {
 		for _, app := range s.checkCookies(cookies) {
