@@ -5,10 +5,12 @@ on:
     paths:
       - '**.go'
       - '**.mod'
+      - '.github/workflows/tests.yml'
   pull_request:
     paths:
       - '**.go'
       - '**.mod'
+      - '.github/workflows/tests.yml'
   workflow_dispatch:
 
 concurrency:
@@ -16,18 +18,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  run-once:
+    runs-on: ubuntu-slim
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      skip: ${{ steps.run-once.outputs.skip }}
+    steps:
+      - id: run-once
+        uses: projectdiscovery/actions/run-once@v1
+
   lint:
     name: Lint
-    if: ${{ !endsWith(github.actor, '[bot]') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: projectdiscovery/actions/setup/go@v1
-      - uses: projectdiscovery/actions/golangci-lint/v2@v1
+    uses: projectdiscovery/workflows/.github/workflows/golangci-lint.yaml@v1
+    permissions:
+      contents: read
+      pull-requests: read
 
   tests:
     name: Tests
-    needs: [lint]
+    needs: [lint, run-once]
+    if: needs.run-once.outputs.skip != 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
